@@ -1,0 +1,34 @@
+name: Build Raad ISO
+
+# يشتغل يدوياً من تبويب Actions ← Run workflow
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # حاوية Arch كاملة بصلاحيات mkarchiso (loop/squashfs)
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare
+        run: |
+          pacman -Sy --noconfirm --needed sudo git unzip
+          # يقبل رفع raad.zip كملف واحد، أو ملفات المشروع مفكوكة
+          if [ -f raad.zip ]; then unzip -q raad.zip; fi
+          [ -d raad ] && cp -a raad/. . && rm -rf raad
+          [ -d profile ] || { echo "profile/ missing"; exit 1; }
+
+      - name: Build ISO
+        run: ./build.sh
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raad-iso
+          path: /tmp/raad-build/out/*.iso
+          retention-days: 7
