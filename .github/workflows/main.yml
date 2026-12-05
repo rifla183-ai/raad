@@ -4,6 +4,9 @@ name: Build Raad ISO
 on:
   workflow_dispatch:
 
+env:
+  USER: root
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,9 +29,18 @@ jobs:
       - name: Build ISO
         run: ./build.sh
 
+      - name: ISO info
+        if: always()
+        run: |
+          ls -lh /tmp/raad-build/out/*.iso 2>/dev/null || true
+          sha256sum /tmp/raad-build/out/*.iso 2>/dev/null || true
+
+      # يحاول رفع الـ ISO حتى لو فشلت خطوة سابقة بعد اكتمال البناء
       - name: Upload ISO artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: raad-iso
           path: /tmp/raad-build/out/*.iso
+          if-no-files-found: warn
           retention-days: 7
